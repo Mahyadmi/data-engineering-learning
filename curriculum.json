@@ -1,0 +1,320 @@
+{
+  "repo": "data-engineering-learning",
+  "title": "Data Engineering",
+  "brand": "Data Engineering",
+  "intro": "Build a dependable sales pipeline from raw events to published tables using SQL, Spark and Databricks concepts.",
+  "weeks": [
+    {
+      "week": 1,
+      "title": "Data pipeline stages",
+      "slug": "week-01-data-pipeline-stages",
+      "skills": [
+        {
+          "name": "Source",
+          "definition": "System producing the original records.",
+          "example": "The shop till produces the original transaction rows"
+        },
+        {
+          "name": "ETL",
+          "definition": "Extracting, transforming and then loading prepared data.",
+          "example": "A script cleans dates before writing rows into the warehouse"
+        },
+        {
+          "name": "ELT",
+          "definition": "Loading source data before transforming it in the destination.",
+          "example": "Raw orders land first and warehouse SQL cleans them later"
+        }
+      ],
+      "case": "A retailer needs to replay last week after a discount rule changes.",
+      "diagnosis": "A retained raw layer permits a controlled transformation rerun. Overwriting the only input loses that option.",
+      "task": "Draw the flow for orders from two stores and identify the replay boundary.",
+      "solution": "Land dated source files separately, record file identifiers and load times, transform into standard rows and publish reconciled totals."
+    },
+    {
+      "week": 2,
+      "title": "Schemas and contracts",
+      "slug": "week-02-schemas-and-contracts",
+      "skills": [
+        {
+          "name": "Schema",
+          "definition": "Names, types and structure of a dataset.",
+          "example": "The order table requires a text ID, timestamp and decimal amount"
+        },
+        {
+          "name": "Nullability",
+          "definition": "Whether a field can lack a value.",
+          "example": "The amount column permits no missing entries"
+        },
+        {
+          "name": "Schema evolution",
+          "definition": "Managing structural changes while preserving agreed compatibility.",
+          "example": "A versioned contract introduces an optional sales channel field"
+        }
+      ],
+      "case": "A producer changes order_id from 123 to A123. Integer parsing drops the new orders.",
+      "diagnosis": "An identifier is a label. Numeric conversion also loses leading zeroes and can merge distinct values.",
+      "task": "Specify a contract for order_id, event_time and amount with an invalid-row policy.",
+      "solution": "Require a nonempty string ID, timestamp with offset and decimal amount in a named currency. Quarantine incompatible rows with a reason and source pointer."
+    },
+    {
+      "week": 3,
+      "title": "SQL transformations",
+      "slug": "week-03-sql-transformations",
+      "skills": [
+        {
+          "name": "Grain",
+          "definition": "What one output row represents.",
+          "example": "Each record represents one item within one order"
+        },
+        {
+          "name": "Aggregation",
+          "definition": "Combining multiple records into a summary.",
+          "example": "A summary adds all item amounts for the same order"
+        },
+        {
+          "name": "Join cardinality",
+          "definition": "Number of matching records on either side of a join.",
+          "example": "Two items match three payments, creating six joined rows"
+        }
+      ],
+      "case": "Order A has two items and three payment events. A direct join produces six rows.",
+      "diagnosis": "Each item pairs with every payment event. Summing item values after the join triples their total.",
+      "task": "Write the aggregation needed before combining the tables.",
+      "solution": "Use SELECT order_id, SUM(amount) FROM items GROUP BY order_id and aggregate payments separately to one row per order. Reconcile each source total."
+    },
+    {
+      "week": 4,
+      "title": "Incremental ingestion",
+      "slug": "week-04-incremental-ingestion",
+      "skills": [
+        {
+          "name": "Watermark",
+          "definition": "A recorded progress boundary used to choose the next input range.",
+          "example": "The last completed batch recorded noon as its read boundary"
+        },
+        {
+          "name": "Late arrival",
+          "definition": "A record received after its expected processing window.",
+          "example": "An 11:58 event arrives five minutes later"
+        },
+        {
+          "name": "Upsert",
+          "definition": "Inserting a new key or updating the record already present.",
+          "example": "An existing order is updated while an unseen order is inserted"
+        }
+      ],
+      "case": "The watermark is 12:00. A record stamped 11:58 arrives at 12:03.",
+      "diagnosis": "A strict event-time filter above noon misses it. Use ingestion order or a bounded overlap and deduplicate.",
+      "task": "Design a ten-minute lookback and explain how progress advances after failure.",
+      "solution": "Read from 11:50, merge by stable ID and version and advance the checkpoint only after successful persistence. Schedule reconciliation for later exceptions."
+    },
+    {
+      "week": 5,
+      "title": "File formats and layout",
+      "slug": "week-05-file-formats-and-layout",
+      "skills": [
+        {
+          "name": "Columnar storage",
+          "definition": "Grouping values by column so readers can skip unused fields.",
+          "example": "A query reads three required fields while skipping unrelated values"
+        },
+        {
+          "name": "Partition pruning",
+          "definition": "Excluding irrelevant partitions using filter conditions.",
+          "example": "A date predicate excludes last month’s partitions"
+        },
+        {
+          "name": "Compaction",
+          "definition": "Combining small files to reduce listing and scheduling overhead.",
+          "example": "Thousands of tiny output files become a smaller set of larger files"
+        }
+      ],
+      "case": "A dashboard reads three columns from one day in a year of event data.",
+      "diagnosis": "A date partition and columnar format can reduce reads. Partitioning by individual customer could create many tiny files.",
+      "task": "Design a Parquet path for daily sales and an inspection query.",
+      "solution": "Partition by event_date and filter it explicitly. Select only product, units and value. Compare files and bytes scanned before and after compaction."
+    },
+    {
+      "week": 6,
+      "title": "Orchestration",
+      "slug": "week-06-orchestration",
+      "skills": [
+        {
+          "name": "DAG",
+          "definition": "A dependency graph of tasks without cycles.",
+          "example": "A revenue task depends on two independent upstream tasks"
+        },
+        {
+          "name": "Retry policy",
+          "definition": "Rules limiting repeated attempts after temporary failures.",
+          "example": "After a temporary failure, wait and try up to twice more"
+        },
+        {
+          "name": "Backfill",
+          "definition": "Reprocessing a specified historical date range.",
+          "example": "A revised rule triggers reprocessing of last quarter"
+        }
+      ],
+      "case": "Orders and exchange rates load independently. Revenue needs both and the dashboard needs revenue.",
+      "diagnosis": "The two loads can run together. Publishing before both complete risks mixing dates.",
+      "task": "Calculate completion time for parallel loads of 7 and 12 minutes, revenue 4 and publication 2.",
+      "solution": "The slower load sets the earliest revenue start at minute 12. Total is 18 minutes. A retry must preserve the original business date."
+    },
+    {
+      "week": 7,
+      "title": "Spark DataFrames",
+      "slug": "week-07-spark-dataframes",
+      "skills": [
+        {
+          "name": "DataFrame",
+          "definition": "A distributed collection of rows with named columns.",
+          "example": "A named table of Spark columns supports filter and groupBy operations"
+        },
+        {
+          "name": "Lazy evaluation",
+          "definition": "Deferring execution of transformations until a result is requested.",
+          "example": "A transformation plan is constructed before an action requests results"
+        },
+        {
+          "name": "Shuffle",
+          "definition": "Redistributing records between partitions for operations such as grouping.",
+          "example": "All rows sharing a key move towards the same grouping task"
+        }
+      ],
+      "case": "A Spark job groups a billion events by store. One store owns half the rows.",
+      "diagnosis": "One key can dominate a task. Inspect the plan and distribution before increasing workers.",
+      "task": "Sketch a PySpark total for completed orders and name a skew check.",
+      "solution": "Use df.filter(\"state = 'paid'\").groupBy(\"store\").sum(\"amount\"). Inspect task durations and key frequencies. Compare the result against a trusted sample."
+    },
+    {
+      "week": 8,
+      "title": "Databricks and lakehouse layers",
+      "slug": "week-08-databricks-and-lakehouse-layers",
+      "skills": [
+        {
+          "name": "Bronze layer",
+          "definition": "Retained source records with ingestion metadata.",
+          "example": "The original supplier timestamp and file identifier remain untouched"
+        },
+        {
+          "name": "Silver layer",
+          "definition": "Validated and standardised records at a documented grain.",
+          "example": "Both date formats become one validated event timestamp"
+        },
+        {
+          "name": "Gold layer",
+          "definition": "Business-facing data prepared for a defined use.",
+          "example": "A daily store revenue summary feeds an executive dashboard"
+        }
+      ],
+      "case": "Two suppliers represent the same date differently. Analysts currently parse both formats in each dashboard.",
+      "diagnosis": "Normalise dates in the validated layer while preserving the raw strings for investigation.",
+      "task": "Map raw orders to a daily revenue table with one quality rule per layer.",
+      "solution": "Bronze checks file completeness. Silver checks valid dates and distinct order keys. Gold reconciles daily totals to accepted rows and exposes rejected counts."
+    },
+    {
+      "week": 9,
+      "title": "Streaming events",
+      "slug": "week-09-streaming-events",
+      "skills": [
+        {
+          "name": "Event time",
+          "definition": "When an activity occurred in the source domain.",
+          "example": "The till records a sale at 09:59"
+        },
+        {
+          "name": "Processing time",
+          "definition": "When a pipeline actually handles the event.",
+          "example": "The pipeline handles that sale at 10:04"
+        },
+        {
+          "name": "Window",
+          "definition": "A defined interval for grouping streaming records.",
+          "example": "Sales from 09:55 inclusive to 10:00 exclusive form a group"
+        }
+      ],
+      "case": "An event occurs at 09:59 and reaches the processor at 10:04.",
+      "diagnosis": "A five-minute event window ending at 10:00 differs from the processing window ending at 10:05.",
+      "task": "Assign both timestamps to half-open windows and explain a delayed correction.",
+      "solution": "Event time belongs to [09:55,10:00). Processing time belongs to [10:00,10:05). Update the earlier aggregate if late-data rules allow or route it to reconciliation."
+    },
+    {
+      "week": 10,
+      "title": "Data quality",
+      "slug": "week-10-data-quality",
+      "skills": [
+        {
+          "name": "Completeness",
+          "definition": "Extent to which required records or fields are present.",
+          "example": "Of 1,000 records, 980 have a populated identifier"
+        },
+        {
+          "name": "Uniqueness",
+          "definition": "Whether a key occurs only as often as the contract permits.",
+          "example": "Two accepted rows incorrectly share the same single-row key"
+        },
+        {
+          "name": "Freshness",
+          "definition": "Age of the latest valid data relative to its expected availability.",
+          "example": "The latest complete extract is six hours behind schedule"
+        }
+      ],
+      "case": "A load has 1,000 rows, 20 blank IDs and 970 distinct nonblank IDs.",
+      "diagnosis": "There are 980 populated IDs and ten excess occurrences beyond one per distinct value.",
+      "task": "Calculate ID completeness and propose a release gate.",
+      "solution": "ID completeness is 98%. Quarantine blank keys and resolve repeated keys by documented version rules. Check source time independently before publication."
+    },
+    {
+      "week": 11,
+      "title": "Lineage and operations",
+      "slug": "week-11-lineage-and-operations",
+      "skills": [
+        {
+          "name": "Lineage",
+          "definition": "Traceable relationships from source records to downstream outputs.",
+          "example": "An analyst traces a dashboard number to its supplier file"
+        },
+        {
+          "name": "Run identifier",
+          "definition": "A unique label tying logs and outputs to a processing attempt.",
+          "example": "Attempt 883 identifies the logs and output written together"
+        },
+        {
+          "name": "Data owner",
+          "definition": "Person accountable for the dataset’s meaning and agreed use.",
+          "example": "The finance lead approves the meaning of reported revenue"
+        }
+      ],
+      "case": "A currency conversion error affects a daily table used by three reports.",
+      "diagnosis": "Follow downstream dependencies to identify readers and affected dates. Preserve the faulty version for comparison.",
+      "task": "Write a correction plan that avoids mixing old and new outputs.",
+      "solution": "Record run IDs and dates, notify owners through the agreed process, rebuild a separate version, reconcile totals and switch consumers together."
+    },
+    {
+      "week": 12,
+      "title": "Pipeline design project",
+      "slug": "week-12-pipeline-design-project",
+      "skills": [
+        {
+          "name": "Idempotent load",
+          "definition": "Repeating a load leaves the same intended dataset.",
+          "example": "Replaying the same batch leaves 480 rows in the destination"
+        },
+        {
+          "name": "Reconciliation",
+          "definition": "Comparing counts and totals across stages to explain differences.",
+          "example": "Accepted, rejected and duplicated counts explain the original 500"
+        },
+        {
+          "name": "Atomic publication",
+          "definition": "Exposing a complete validated result in a single visible switch.",
+          "example": "Readers switch to the new table only after every check passes"
+        }
+      ],
+      "case": "A batch contains 500 rows including 5 invalid and 15 repeated extra copies among the valid rows.",
+      "diagnosis": "Only 480 distinct valid records should reach the target. A rerun must preserve that count.",
+      "task": "Design the daily pipeline and a failure test immediately before publication.",
+      "solution": "Keep raw files, validate and deduplicate to 480, compare amounts, then publish a versioned dataset. Interrupt before the switch and confirm consumers still read the previous good version. Replay and verify 480."
+    }
+  ]
+}

@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="author" content="Mahyad Mirzabagheri">
+<meta name="description" content="Build a dependable sales pipeline from raw events to published tables using SQL, Spark and Databricks concepts.">
+<title>Data Engineering · Mahyad Mirzabagheri</title>
+<link rel="stylesheet" href="./assets/style.css">
+</head>
+<body data-course="data-engineering-learning">
+<header class="topbar"><div class="wrap"><a class="brand" href="./">Data Engineering <span>Learning</span></a>
+<a class="toplink" href="https://mahyad.uk/">Portfolio ↗</a></div></header>
+<main class="wrap">
+<section class="hero"><h1>Data Engineering</h1><p>Build a dependable sales pipeline from raw events to published tables using SQL, Spark and Databricks concepts.</p></section>
+<section class="card today"><p class="kicker">Today’s lesson</p><h2 id="today-title">Week 1</h2><p id="today-week" class="small"></p><a class="btn" id="today-link" href="lessons/week-01-data-pipeline-stages.html">Start activity →</a></section><section class="card "><h2>Your progress</h2>
+<div class="progress"><div id="progress-bar"></div></div><p class="small" id="progress-text"></p><p id="save-status" class="small">Your answers and completion are saved in this browser on this device. Use fictional examples and leave out private data.</p><button class="btn secondary" id="download">Download course notes</button></section>
+<section class="card "><h2>The twelve-week plan</h2>
+<p>Each chapter has five daily activities. Study three concepts, work through a case and complete a project. Test yourself with the quiz at the end of the chapter.</p><div id="weeks" class="weeks"><details class="week"><summary><span>Week 1 · Data pipeline stages</span><span class="badge">0/5</span></summary><ol>
+<li data-day="1"><span class="dot ready"></span><a href="lessons/week-01-data-pipeline-stages.html#day-1">Day 1 · Source</a></li>
+<li data-day="2"><span class="dot ready"></span><a href="lessons/week-01-data-pipeline-stages.html#day-2">Day 2 · ETL</a></li>
+<li data-day="3"><span class="dot ready"></span><a href="lessons/week-01-data-pipeline-stages.html#day-3">Day 3 · ELT</a></li>
+<li data-day="4"><span class="dot ready"></span><a href="lessons/week-01-data-pipeline-stages.html#day-4">Day 4 · Case review · Data pipeline stages</a></li>
+<li data-day="5"><span class="dot ready"></span><a href="lessons/week-01-data-pipeline-stages.html#day-5">Day 5 · Practice project · Data pipeline stages</a></li>
+</ol></details>
+<details class="week"><summary><span>Week 2 · Schemas and contracts</span><span class="badge">0/5</span></summary><ol>
+<li data-day="6"><span class="dot ready"></span><a href="lessons/week-02-schemas-and-contracts.html#day-6">Day 6 · Schema</a></li>
+<li data-day="7"><span class="dot ready"></span><a href="lessons/week-02-schemas-and-contracts.html#day-7">Day 7 · Nullability</a></li>
+<li data-day="8"><span class="dot ready"></span><a href="lessons/week-02-schemas-and-contracts.html#day-8">Day 8 · Schema evolution</a></li>
+<li data-day="9"><span class="dot ready"></span><a href="lessons/week-02-schemas-and-contracts.html#day-9">Day 9 · Case review · Schemas and contracts</a></li>
+<li data-day="10"><span class="dot ready"></span><a href="lessons/week-02-schemas-and-contracts.html#day-10">Day 10 · Practice project · Schemas and contracts</a></li>
+</ol></details>
+<details class="week"><summary><span>Week 3 · SQL transformations</span><span class="badge">0/5</span></summary><ol>
+<li data-day="11"><span class="dot ready"></span><a href="lessons/week-03-sql-transformations.html#day-11">Day 11 · Grain</a></li>
+<li data-day="12"><span class="dot ready"></span><a href="lessons/week-03-sql-transformations.html#day-12">Day 12 · Aggregation</a></li>
+<li data-day="13"><span class="dot ready"></span><a href="lessons/week-03-sql-transformations.html#day-13">Day 13 · Join cardinality</a></li>
+<li data-day="14"><span class="dot ready"></span><a href="lessons/week-03-sql-transformations.html#day-14">Day 14 · Case review · SQL transformations</a></li>
+<li data-day="15"><span class="dot ready"></span><a href="lessons/week-03-sql-transformations.html#day-15">Day 15 · Practice project · SQL transformations</a></li>
+</ol></details>
+<details class="week"><summary><span>Week 4 · Incremental ingestion</span><span class="badge">0/5</span></summary><ol>
+<li data-day="16"><span class="dot ready"></span><a href="lessons/week-04-incremental-ingestion.html#day-16">Day 16 · Watermark</a></li>
+<li data-day="17"><span class="dot ready"></span><a href="lessons/week-04-incremental-ingestion.html#day-17">Day 17 · Late arrival</a></li>
+<li data-day="18"><span class="dot ready"></span><a href="lessons/week-04-incremental-ingestion.html#day-18">Day 18 · Upsert</a></li>
+<li data-day="19"><span class="dot ready"></span><a href="lessons/week-04-incremental-ingestion.html#day-19">Day 19 · Case review · Incremental ingestion</a></li>
+<li data-day="20"><span class="dot ready"></span><a href="lessons/week-04-incremental-ingestion.html#day-20">Day 20 · Practice project · Incremental ingestion</a></li>
+</ol></details>
+<details class="week"><summary><span>Week 5 · File formats and layout</span><span class="badge">0/5</span></summary><ol>
+<li data-day="21"><span class="dot ready"></span><a href="lessons/week-05-file-formats-and-layout.html#day-21">Day 21 · Columnar storage</a></li>
+<li data-day="22"><span class="dot ready"></span><a href="lessons/week-05-file-formats-and-layout.html#day-22">Day 22 · Partition pruning</a></li>
+<li data-day="23"><span class="dot ready"></span><a href="lessons/week-05-file-formats-and-layout.html#day-23">Day 23 · Compaction</a></li>
+<li data-day="24"><span class="dot ready"></span><a href="lessons/week-05-file-formats-and-layout.html#day-24">Day 24 · Case review · File formats and layout</a></li>
+<li data-day="25"><span class="dot ready"></span><a href="lessons/week-05-file-formats-and-layout.html#day-25">Day 25 · Practice project · File formats and layout</a></li>
+</ol></details>
+<details class="week"><summary><span>Week 6 · Orchestration</span><span class="badge">0/5</span></summary><ol>
+<li data-day="26"><span class="dot ready"></span><a href="lessons/week-06-orchestration.html#day-26">Day 26 · DAG</a></li>
+<li data-day="27"><span class="dot ready"></span><a href="lessons/week-06-orchestration.html#day-27">Day 27 · Retry policy</a></li>
+<li data-day="28"><span class="dot ready"></span><a href="lessons/week-06-orchestration.html#day-28">Day 28 · Backfill</a></li>
+<li data-day="29"><span class="dot ready"></span><a href="lessons/week-06-orchestration.html#day-29">Day 29 · Case review · Orchestration</a></li>
+<li data-day="30"><span class="dot ready"></span><a href="lessons/week-06-orchestration.html#day-30">Day 30 · Practice project · Orchestration</a></li>
+</ol></details>
+<details class="week"><summary><span>Week 7 · Spark DataFrames</span><span class="badge">0/5</span></summary><ol>
+<li data-day="31"><span class="dot ready"></span><a href="lessons/week-07-spark-dataframes.html#day-31">Day 31 · DataFrame</a></li>
+<li data-day="32"><span class="dot ready"></span><a href="lessons/week-07-spark-dataframes.html#day-32">Day 32 · Lazy evaluation</a></li>
+<li data-day="33"><span class="dot ready"></span><a href="lessons/week-07-spark-dataframes.html#day-33">Day 33 · Shuffle</a></li>
+<li data-day="34"><span class="dot ready"></span><a href="lessons/week-07-spark-dataframes.html#day-34">Day 34 · Case review · Spark DataFrames</a></li>
+<li data-day="35"><span class="dot ready"></span><a href="lessons/week-07-spark-dataframes.html#day-35">Day 35 · Practice project · Spark DataFrames</a></li>
+</ol></details>
+<details class="week"><summary><span>Week 8 · Databricks and lakehouse layers</span><span class="badge">0/5</span></summary><ol>
+<li data-day="36"><span class="dot ready"></span><a href="lessons/week-08-databricks-and-lakehouse-layers.html#day-36">Day 36 · Bronze layer</a></li>
+<li data-day="37"><span class="dot ready"></span><a href="lessons/week-08-databricks-and-lakehouse-layers.html#day-37">Day 37 · Silver layer</a></li>
+<li data-day="38"><span class="dot ready"></span><a href="lessons/week-08-databricks-and-lakehouse-layers.html#day-38">Day 38 · Gold layer</a></li>
+<li data-day="39"><span class="dot ready"></span><a href="lessons/week-08-databricks-and-lakehouse-layers.html#day-39">Day 39 · Case review · Databricks and lakehouse layers</a></li>
+<li data-day="40"><span class="dot ready"></span><a href="lessons/week-08-databricks-and-lakehouse-layers.html#day-40">Day 40 · Practice project · Databricks and lakehouse layers</a></li>
+</ol></details>
+<details class="week"><summary><span>Week 9 · Streaming events</span><span class="badge">0/5</span></summary><ol>
+<li data-day="41"><span class="dot ready"></span><a href="lessons/week-09-streaming-events.html#day-41">Day 41 · Event time</a></li>
+<li data-day="42"><span class="dot ready"></span><a href="lessons/week-09-streaming-events.html#day-42">Day 42 · Processing time</a></li>
+<li data-day="43"><span class="dot ready"></span><a href="lessons/week-09-streaming-events.html#day-43">Day 43 · Window</a></li>
+<li data-day="44"><span class="dot ready"></span><a href="lessons/week-09-streaming-events.html#day-44">Day 44 · Case review · Streaming events</a></li>
+<li data-day="45"><span class="dot ready"></span><a href="lessons/week-09-streaming-events.html#day-45">Day 45 · Practice project · Streaming events</a></li>
+</ol></details>
+<details class="week"><summary><span>Week 10 · Data quality</span><span class="badge">0/5</span></summary><ol>
+<li data-day="46"><span class="dot ready"></span><a href="lessons/week-10-data-quality.html#day-46">Day 46 · Completeness</a></li>
+<li data-day="47"><span class="dot ready"></span><a href="lessons/week-10-data-quality.html#day-47">Day 47 · Uniqueness</a></li>
+<li data-day="48"><span class="dot ready"></span><a href="lessons/week-10-data-quality.html#day-48">Day 48 · Freshness</a></li>
+<li data-day="49"><span class="dot ready"></span><a href="lessons/week-10-data-quality.html#day-49">Day 49 · Case review · Data quality</a></li>
+<li data-day="50"><span class="dot ready"></span><a href="lessons/week-10-data-quality.html#day-50">Day 50 · Practice project · Data quality</a></li>
+</ol></details>
+<details class="week"><summary><span>Week 11 · Lineage and operations</span><span class="badge">0/5</span></summary><ol>
+<li data-day="51"><span class="dot ready"></span><a href="lessons/week-11-lineage-and-operations.html#day-51">Day 51 · Lineage</a></li>
+<li data-day="52"><span class="dot ready"></span><a href="lessons/week-11-lineage-and-operations.html#day-52">Day 52 · Run identifier</a></li>
+<li data-day="53"><span class="dot ready"></span><a href="lessons/week-11-lineage-and-operations.html#day-53">Day 53 · Data owner</a></li>
+<li data-day="54"><span class="dot ready"></span><a href="lessons/week-11-lineage-and-operations.html#day-54">Day 54 · Case review · Lineage and operations</a></li>
+<li data-day="55"><span class="dot ready"></span><a href="lessons/week-11-lineage-and-operations.html#day-55">Day 55 · Practice project · Lineage and operations</a></li>
+</ol></details>
+<details class="week"><summary><span>Week 12 · Pipeline design project</span><span class="badge">0/5</span></summary><ol>
+<li data-day="56"><span class="dot ready"></span><a href="lessons/week-12-pipeline-design-project.html#day-56">Day 56 · Idempotent load</a></li>
+<li data-day="57"><span class="dot ready"></span><a href="lessons/week-12-pipeline-design-project.html#day-57">Day 57 · Reconciliation</a></li>
+<li data-day="58"><span class="dot ready"></span><a href="lessons/week-12-pipeline-design-project.html#day-58">Day 58 · Atomic publication</a></li>
+<li data-day="59"><span class="dot ready"></span><a href="lessons/week-12-pipeline-design-project.html#day-59">Day 59 · Case review · Pipeline design project</a></li>
+<li data-day="60"><span class="dot ready"></span><a href="lessons/week-12-pipeline-design-project.html#day-60">Day 60 · Final project · Pipeline design project</a></li>
+</ol></details>
+</div></section>
+<section class="card "><h2>Further reading</h2>
+<ul><li><a href="https://spark.apache.org/docs/latest/sql-programming-guide.html">Spark SQL and DataFrames</a></li><li><a href="https://learn.microsoft.com/en-us/azure/databricks/">Azure Databricks documentation</a></li></ul></section>
+<section class="card "><h2>More learning sites</h2>
+<ul><li><a href="https://mahyad.uk/linux-learning/">Linux &amp; System Administration</a></li><li><a href="https://mahyad.uk/devops-learning/">DevOps &amp; Platform Engineering</a></li><li><a href="https://mahyad.uk/cloud-learning/">Cloud Learning</a></li><li><a href="https://mahyad.uk/software-engineering-learning/">Software Engineering Learning</a></li></ul></section>
+
+</main>
+<footer>Built by Mahyad Mirzabagheri · <a href="https://github.com/Mahyadmi/data-engineering-learning">Source on GitHub</a></footer>
+<script src="./assets/app.js"></script>
+</body>
+</html>
