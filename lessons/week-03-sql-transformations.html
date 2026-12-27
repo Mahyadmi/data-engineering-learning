@@ -18,6 +18,19 @@
 <p>Order A has two items and three payment events. A direct join produces six rows.</p></section>
 <section class="card diagram"><h2>Three key ideas</h2>
 <svg role="img" aria-label="Grain, Aggregation, Join cardinality" viewBox="0 0 360 244"><rect x="8" y="9" width="344" height="64" rx="12" fill="#e2f4f1" stroke="#0f7b6c"/><circle cx="36" cy="41" r="15" fill="#0f7b6c"/><text x="36" y="46" fill="white" text-anchor="middle" font-size="15">1</text><text x="63" y="46" fill="#1b2333" font-weight="700" font-size="15">Grain</text><path d="M180 74v15" stroke="#8a94a6" stroke-width="2"/><rect x="8" y="90" width="344" height="64" rx="12" fill="#e2f4f1" stroke="#0f7b6c"/><circle cx="36" cy="122" r="15" fill="#0f7b6c"/><text x="36" y="127" fill="white" text-anchor="middle" font-size="15">2</text><text x="63" y="127" fill="#1b2333" font-weight="700" font-size="15">Aggregation</text><path d="M180 155v15" stroke="#8a94a6" stroke-width="2"/><rect x="8" y="171" width="344" height="64" rx="12" fill="#e3f4ea" stroke="#1f8a4c"/><circle cx="36" cy="203" r="15" fill="#1f8a4c"/><text x="36" y="208" fill="white" text-anchor="middle" font-size="15">3</text><text x="63" y="208" fill="#1b2333" font-weight="700" font-size="15">Join cardinality</text></svg></section>
+<section class="card" id="guide"><h2>How it works</h2>
+<p>Know what one row means before you join. Two items and three payments for one order give 2 × 3 = 6 rows, so any total is wrong. Reduce each side to one row per order first.</p><pre><code>WITH items AS (
+  SELECT order_id, SUM(price) AS item_total
+  FROM order_items GROUP BY order_id),
+paid AS (
+  SELECT order_id, SUM(amount) AS paid_total
+  FROM payments GROUP BY order_id)
+SELECT o.id, i.item_total, p.paid_total
+FROM orders o
+LEFT JOIN items i ON i.order_id = o.id
+LEFT JOIN paid  p ON p.order_id = o.id;</code></pre></section>
+<section class="card mistakes"><h2>Common mistake</h2>
+<p>Adding DISTINCT to hide the extra rows. It can also remove real rows that happen to look the same.</p></section>
 <section class="card " id="day-11" data-day="11"><p class="kicker">Day 11</p><h2>Grain</h2>
 <p>What one output row represents.</p><h3>Worked example</h3><p>Each record represents one item within one order</p><label>Explain Grain in everyday language. Give a second example from the case or a similar situation.<textarea rows="4" placeholder="Your notes for Day 11"></textarea></label><button class="btn done">Mark activity as done</button></section>
 <section class="card " id="day-12" data-day="12"><p class="kicker">Day 12</p><h2>Aggregation</h2>
@@ -28,7 +41,9 @@
 <p>Order A has two items and three payment events. A direct join produces six rows.</p><details><summary>Show the reasoning</summary><p>Each item pairs with every payment event. Summing item values after the join triples their total.</p></details><label>Separate what you know from what you infer. Explain your conclusion, then compare it with the reasoning above.<textarea rows="4" placeholder="Your notes for Day 14"></textarea></label><button class="btn done">Mark activity as done</button></section>
 <section class="card lab" id="day-15" data-day="15"><p class="kicker">Day 15</p><h2>Practice project · SQL transformations</h2>
 <h3>Scenario</h3><p>Order A has two items and three payment events. A direct join produces six rows.</p><h3>Your assignment</h3><p>Write the aggregation needed before combining the tables.</p><p>Sketch the input and output records, write the transformation and identify a reconciliation check.</p><details><summary>Compare with a worked answer</summary><p>Use SELECT order_id, SUM(amount) FROM items GROUP BY order_id and aggregate payments separately to one row per order. Reconcile each source total.</p></details><label>Write your solution and one check that could reveal a mistake.<textarea rows="4" placeholder="Your notes for Day 15"></textarea></label><button class="btn done">Mark activity as done</button></section>
-<section class="card say"><h2>Interview practice</h2>
+<section class="card say"><h2>Say this in an interview</h2>
+<h3>Your revenue total doubled after a join. Why?</h3><blockquote>The join probably multiplied rows. I'd check how many rows each key has on both sides, total each table to one row per order, then join and compare with the original sum.</blockquote></section>
+<section class="card"><h2>Now try your own answer</h2>
 <p>How would you detect missing or repeated records after a retry?</p><blockquote>State the grain and business date of your results. Include an example of invalid or late input.</blockquote></section>
 <section class="card "><h2>Quick quiz</h2>
 <div class="q"><p>1. Which term fits this definition?</p><p>What one output row represents.</p><button class="opt">Join cardinality</button><button class="opt" data-right>Grain</button><button class="opt">Aggregation</button><div class="why" aria-live="polite">Grain — What one output row represents. Each record represents one item within one order</div></div>

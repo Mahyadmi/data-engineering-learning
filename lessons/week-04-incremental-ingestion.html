@@ -18,6 +18,16 @@
 <p>The watermark is 12:00. A record stamped 11:58 arrives at 12:03.</p></section>
 <section class="card diagram"><h2>Three key ideas</h2>
 <svg role="img" aria-label="Watermark, Late arrival, Upsert" viewBox="0 0 360 244"><rect x="8" y="9" width="344" height="64" rx="12" fill="#e2f4f1" stroke="#0f7b6c"/><circle cx="36" cy="41" r="15" fill="#0f7b6c"/><text x="36" y="46" fill="white" text-anchor="middle" font-size="15">1</text><text x="63" y="46" fill="#1b2333" font-weight="700" font-size="15">Watermark</text><path d="M180 74v15" stroke="#8a94a6" stroke-width="2"/><rect x="8" y="90" width="344" height="64" rx="12" fill="#e2f4f1" stroke="#0f7b6c"/><circle cx="36" cy="122" r="15" fill="#0f7b6c"/><text x="36" y="127" fill="white" text-anchor="middle" font-size="15">2</text><text x="63" y="127" fill="#1b2333" font-weight="700" font-size="15">Late arrival</text><path d="M180 155v15" stroke="#8a94a6" stroke-width="2"/><rect x="8" y="171" width="344" height="64" rx="12" fill="#e3f4ea" stroke="#1f8a4c"/><circle cx="36" cy="203" r="15" fill="#1f8a4c"/><text x="36" y="208" fill="white" text-anchor="middle" font-size="15">3</text><text x="63" y="208" fill="#1b2333" font-weight="700" font-size="15">Upsert</text></svg></section>
+<section class="card" id="guide"><h2>How it works</h2>
+<p>A watermark remembers how far you got. Records can arrive late, so read again from a little before it and use an upsert, which updates existing rows and does not add copies.</p><pre><code>MERGE INTO orders t
+USING staged s ON t.order_id = s.order_id
+WHEN MATCHED AND s.updated_at &gt; t.updated_at THEN
+  UPDATE SET status = s.status, updated_at = s.updated_at
+WHEN NOT MATCHED THEN
+  INSERT (order_id, status, updated_at)
+  VALUES (s.order_id, s.status, s.updated_at);</code></pre></section>
+<section class="card mistakes"><h2>Common mistake</h2>
+<p>Reading only records later than the watermark. The 11:58 record that arrives at 12:03 is skipped for ever. A 15-minute overlap would catch it.</p></section>
 <section class="card " id="day-16" data-day="16"><p class="kicker">Day 16</p><h2>Watermark</h2>
 <p>A recorded progress boundary used to choose the next input range.</p><h3>Worked example</h3><p>The last completed batch recorded noon as its read boundary</p><label>Explain Watermark in everyday language. Give a second example from the case or a similar situation.<textarea rows="4" placeholder="Your notes for Day 16"></textarea></label><button class="btn done">Mark activity as done</button></section>
 <section class="card " id="day-17" data-day="17"><p class="kicker">Day 17</p><h2>Late arrival</h2>
@@ -28,7 +38,9 @@
 <p>The watermark is 12:00. A record stamped 11:58 arrives at 12:03.</p><details><summary>Show the reasoning</summary><p>A strict event-time filter above noon misses it. Use ingestion order or a bounded overlap and deduplicate.</p></details><label>Separate what you know from what you infer. Explain your conclusion, then compare it with the reasoning above.<textarea rows="4" placeholder="Your notes for Day 19"></textarea></label><button class="btn done">Mark activity as done</button></section>
 <section class="card lab" id="day-20" data-day="20"><p class="kicker">Day 20</p><h2>Practice project · Incremental ingestion</h2>
 <h3>Scenario</h3><p>The watermark is 12:00. A record stamped 11:58 arrives at 12:03.</p><h3>Your assignment</h3><p>Design a ten-minute lookback and explain how progress advances after failure.</p><p>Sketch the input and output records, write the transformation and identify a reconciliation check.</p><details><summary>Compare with a worked answer</summary><p>Read from 11:50, merge by stable ID and version and advance the checkpoint only after successful persistence. Schedule reconciliation for later exceptions.</p></details><label>Write your solution and one check that could reveal a mistake.<textarea rows="4" placeholder="Your notes for Day 20"></textarea></label><button class="btn done">Mark activity as done</button></section>
-<section class="card say"><h2>Interview practice</h2>
+<section class="card say"><h2>Say this in an interview</h2>
+<h3>How do you load only new data?</h3><blockquote>I keep a watermark on the update time, read with an overlap for late rows and merge by key so that repeats are harmless. I also run a full comparison from time to time.</blockquote></section>
+<section class="card"><h2>Now try your own answer</h2>
 <p>How would you detect missing or repeated records after a retry?</p><blockquote>State the grain and business date of your results. Include an example of invalid or late input.</blockquote></section>
 <section class="card "><h2>Quick quiz</h2>
 <div class="q"><p>1. Review · Week 1. Which term fits this definition?</p><p>System producing the original records.</p><button class="opt" data-right>Source</button><button class="opt">ELT</button><button class="opt">ETL</button><div class="why" aria-live="polite">Source — System producing the original records. The shop till produces the original transaction rows</div></div>

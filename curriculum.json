@@ -28,7 +28,38 @@
       "case": "A retailer needs to replay last week after a discount rule changes.",
       "diagnosis": "A retained raw layer permits a controlled transformation rerun. Overwriting the only input loses that option.",
       "task": "Draw the flow for orders from two stores and identify the replay boundary.",
-      "solution": "Land dated source files separately, record file identifiers and load times, transform into standard rows and publish reconciled totals."
+      "solution": "Land dated source files separately, record file identifiers and load times, transform into standard rows and publish reconciled totals.",
+      "guide": {
+        "explanation": "Keep the raw data exactly as it arrived. If a rule changes, you can run the transformation again without going back to the source. ELT makes this easy, because the raw copy is already in the warehouse.",
+        "table": {
+          "headings": [
+            "",
+            "ETL",
+            "ELT"
+          ],
+          "rows": [
+            [
+              "Order",
+              "Transform, then load",
+              "Load, then transform"
+            ],
+            [
+              "Raw data kept?",
+              "Only if you plan for it",
+              "Usually yes"
+            ],
+            [
+              "Good for",
+              "Removing private fields before storage",
+              "Flexible analysis in a warehouse"
+            ]
+          ]
+        },
+        "example": "",
+        "mistake": "Overwriting yesterday's input file. When the discount rule changes, there is nothing left to replay.",
+        "question": "What is the difference between ETL and ELT?",
+        "answer": "ETL cleans the data before loading it. ELT loads the raw data first and transforms it inside the warehouse. ELT makes it easier to rerun things when rules change."
+      }
     },
     {
       "week": 2,
@@ -54,7 +85,38 @@
       "case": "A producer changes order_id from 123 to A123. Integer parsing drops the new orders.",
       "diagnosis": "An identifier is a label. Numeric conversion also loses leading zeroes and can merge distinct values.",
       "task": "Specify a contract for order_id, event_time and amount with an invalid-row policy.",
-      "solution": "Require a nonempty string ID, timestamp with offset and decimal amount in a named currency. Quarantine incompatible rows with a reason and source pointer."
+      "solution": "Require a nonempty string ID, timestamp with offset and decimal amount in a named currency. Quarantine incompatible rows with a reason and source pointer.",
+      "guide": {
+        "explanation": "A schema says what each column is. A contract adds who owns it, what will not change without warning and what to do when it does. An order number is a label, not a number to add up, so store it as text.",
+        "table": {
+          "headings": [
+            "Change",
+            "Safe?"
+          ],
+          "rows": [
+            [
+              "Add an optional column",
+              "Usually yes"
+            ],
+            [
+              "Rename or remove a column",
+              "No, it breaks readers"
+            ],
+            [
+              "Number becomes text",
+              "No, unless agreed"
+            ],
+            [
+              "NOT NULL becomes nullable",
+              "No, readers may fail"
+            ]
+          ]
+        },
+        "example": "",
+        "mistake": "Letting the parser drop rows it cannot read. Send them to a quarantine table, count them and raise an alert.",
+        "question": "A source changes a column without telling you. What should happen?",
+        "answer": "The pipeline should notice before publishing. Bad rows go to quarantine, the owner gets an alert and yesterday's good data stays available. Then we agree a contract to avoid a repeat."
+      }
     },
     {
       "week": 3,
@@ -80,7 +142,18 @@
       "case": "Order A has two items and three payment events. A direct join produces six rows.",
       "diagnosis": "Each item pairs with every payment event. Summing item values after the join triples their total.",
       "task": "Write the aggregation needed before combining the tables.",
-      "solution": "Use SELECT order_id, SUM(amount) FROM items GROUP BY order_id and aggregate payments separately to one row per order. Reconcile each source total."
+      "solution": "Use SELECT order_id, SUM(amount) FROM items GROUP BY order_id and aggregate payments separately to one row per order. Reconcile each source total.",
+      "guide": {
+        "explanation": "Know what one row means before you join. Two items and three payments for one order give 2 × 3 = 6 rows, so any total is wrong. Reduce each side to one row per order first.",
+        "table": {
+          "headings": [],
+          "rows": []
+        },
+        "example": "WITH items AS (\n  SELECT order_id, SUM(price) AS item_total\n  FROM order_items GROUP BY order_id),\npaid AS (\n  SELECT order_id, SUM(amount) AS paid_total\n  FROM payments GROUP BY order_id)\nSELECT o.id, i.item_total, p.paid_total\nFROM orders o\nLEFT JOIN items i ON i.order_id = o.id\nLEFT JOIN paid  p ON p.order_id = o.id;",
+        "mistake": "Adding DISTINCT to hide the extra rows. It can also remove real rows that happen to look the same.",
+        "question": "Your revenue total doubled after a join. Why?",
+        "answer": "The join probably multiplied rows. I'd check how many rows each key has on both sides, total each table to one row per order, then join and compare with the original sum."
+      }
     },
     {
       "week": 4,
@@ -106,7 +179,18 @@
       "case": "The watermark is 12:00. A record stamped 11:58 arrives at 12:03.",
       "diagnosis": "A strict event-time filter above noon misses it. Use ingestion order or a bounded overlap and deduplicate.",
       "task": "Design a ten-minute lookback and explain how progress advances after failure.",
-      "solution": "Read from 11:50, merge by stable ID and version and advance the checkpoint only after successful persistence. Schedule reconciliation for later exceptions."
+      "solution": "Read from 11:50, merge by stable ID and version and advance the checkpoint only after successful persistence. Schedule reconciliation for later exceptions.",
+      "guide": {
+        "explanation": "A watermark remembers how far you got. Records can arrive late, so read again from a little before it and use an upsert, which updates existing rows and does not add copies.",
+        "table": {
+          "headings": [],
+          "rows": []
+        },
+        "example": "MERGE INTO orders t\nUSING staged s ON t.order_id = s.order_id\nWHEN MATCHED AND s.updated_at > t.updated_at THEN\n  UPDATE SET status = s.status, updated_at = s.updated_at\nWHEN NOT MATCHED THEN\n  INSERT (order_id, status, updated_at)\n  VALUES (s.order_id, s.status, s.updated_at);",
+        "mistake": "Reading only records later than the watermark. The 11:58 record that arrives at 12:03 is skipped for ever. A 15-minute overlap would catch it.",
+        "question": "How do you load only new data?",
+        "answer": "I keep a watermark on the update time, read with an overlap for late rows and merge by key so that repeats are harmless. I also run a full comparison from time to time."
+      }
     },
     {
       "week": 5,
@@ -132,7 +216,34 @@
       "case": "A dashboard reads three columns from one day in a year of event data.",
       "diagnosis": "A date partition and columnar format can reduce reads. Partitioning by individual customer could create many tiny files.",
       "task": "Design a Parquet path for daily sales and an inspection query.",
-      "solution": "Partition by event_date and filter it explicitly. Select only product, units and value. Compare files and bytes scanned before and after compaction."
+      "solution": "Partition by event_date and filter it explicitly. Select only product, units and value. Compare files and bytes scanned before and after compaction.",
+      "guide": {
+        "explanation": "Columnar files such as Parquet store each column together, so reading 3 of 50 columns is cheap. Splitting by date lets the engine skip whole days. Too many tiny files slow everything down.",
+        "table": {
+          "headings": [
+            "Choice",
+            "Effect on the dashboard"
+          ],
+          "rows": [
+            [
+              "CSV, one big file",
+              "Reads everything"
+            ],
+            [
+              "Parquet",
+              "Reads 3 columns only"
+            ],
+            [
+              "Parquet split by day",
+              "Reads 3 columns for 1 day of 365"
+            ]
+          ]
+        },
+        "example": "",
+        "mistake": "Splitting by customer ID. You get huge numbers of tiny files. Choose a column with fewer values that people filter by, often the date.",
+        "question": "Why use Parquet instead of CSV?",
+        "answer": "It stores columns together with their types and compresses well. Queries read only the columns they need, so it's faster and cheaper. CSV is fine for small exchanges."
+      }
     },
     {
       "week": 6,
@@ -158,7 +269,38 @@
       "case": "Orders and exchange rates load independently. Revenue needs both and the dashboard needs revenue.",
       "diagnosis": "The two loads can run together. Publishing before both complete risks mixing dates.",
       "task": "Calculate completion time for parallel loads of 7 and 12 minutes, revenue 4 and publication 2.",
-      "solution": "The slower load sets the earliest revenue start at minute 12. Total is 18 minutes. A retry must preserve the original business date."
+      "solution": "The slower load sets the earliest revenue start at minute 12. Total is 18 minutes. A retry must preserve the original business date.",
+      "guide": {
+        "explanation": "A DAG shows what depends on what. Tasks with no link can run together. Each task should be safe to run twice, because retries and backfills will do that.",
+        "table": {
+          "headings": [
+            "Task",
+            "Waits for"
+          ],
+          "rows": [
+            [
+              "Load orders",
+              "Nothing"
+            ],
+            [
+              "Load exchange rates",
+              "Nothing"
+            ],
+            [
+              "Build revenue",
+              "Both loads"
+            ],
+            [
+              "Refresh dashboard",
+              "Revenue"
+            ]
+          ]
+        },
+        "example": "",
+        "mistake": "Linking tasks by clock time, such as \"revenue starts at 03:00 because loads finish by 02:30\". One slow night produces a wrong report. Use real dependencies.",
+        "question": "What does an orchestrator do?",
+        "answer": "It runs tasks in the right order, retries failures, sends alerts and keeps a history. Airflow is one example. It also makes it easy to rerun past days."
+      }
     },
     {
       "week": 7,
@@ -184,7 +326,34 @@
       "case": "A Spark job groups a billion events by store. One store owns half the rows.",
       "diagnosis": "One key can dominate a task. Inspect the plan and distribution before increasing workers.",
       "task": "Sketch a PySpark total for completed orders and name a skew check.",
-      "solution": "Use df.filter(\"state = 'paid'\").groupBy(\"store\").sum(\"amount\"). Inspect task durations and key frequencies. Compare the result against a trusted sample."
+      "solution": "Use df.filter(\"state = 'paid'\").groupBy(\"store\").sum(\"amount\"). Inspect task durations and key frequencies. Compare the result against a trusted sample.",
+      "guide": {
+        "explanation": "Spark waits until you ask for a result, then plans the work. Grouping moves data between machines, which is called a shuffle. If one store owns half the rows, one worker does half the work while the others wait.",
+        "table": {
+          "headings": [
+            "Skew fix",
+            "Idea"
+          ],
+          "rows": [
+            [
+              "Filter early",
+              "Move less data"
+            ],
+            [
+              "Partial totals",
+              "Sum on each machine first (Spark does this for sums)"
+            ],
+            [
+              "Salting",
+              "Split the big key into parts, then combine"
+            ]
+          ]
+        },
+        "example": "from pyspark.sql import functions as F\ndaily = (events\n  .where(F.col(\"event_date\") == \"2026-11-01\")\n  .groupBy(\"store_id\")\n  .agg(F.sum(\"amount\").alias(\"sales\")))\ndaily.explain()",
+        "mistake": "Calling `collect()` on a large result. It brings everything to one machine, which can run out of memory.",
+        "question": "A Spark job is stuck on the last task. Why?",
+        "answer": "Probably skew: one key has far more rows. I'd check task sizes in the Spark UI. Then I'd filter earlier, use adaptive execution, or split the heavy key."
+      }
     },
     {
       "week": 8,
@@ -210,7 +379,38 @@
       "case": "Two suppliers represent the same date differently. Analysts currently parse both formats in each dashboard.",
       "diagnosis": "Normalise dates in the validated layer while preserving the raw strings for investigation.",
       "task": "Map raw orders to a daily revenue table with one quality rule per layer.",
-      "solution": "Bronze checks file completeness. Silver checks valid dates and distinct order keys. Gold reconciles daily totals to accepted rows and exposes rejected counts."
+      "solution": "Bronze checks file completeness. Silver checks valid dates and distinct order keys. Gold reconciles daily totals to accepted rows and exposes rejected counts.",
+      "guide": {
+        "explanation": "Each layer has one job. Bronze keeps what arrived. Silver cleans it and gives it one format. Gold answers business questions. Fix dates once in silver, so no dashboard has to.",
+        "table": {
+          "headings": [
+            "Layer",
+            "Contains",
+            "Example"
+          ],
+          "rows": [
+            [
+              "Bronze",
+              "Raw, unchanged",
+              "`03/04/2026` and `2026-04-03`"
+            ],
+            [
+              "Silver",
+              "Clean, one format",
+              "`2026-04-03` in both"
+            ],
+            [
+              "Gold",
+              "Ready for reports",
+              "Sales by month"
+            ]
+          ]
+        },
+        "example": "",
+        "mistake": "Guessing the date format. `03/04/2026` is 3 April in the UK and 4 March in the US. Ask each supplier and record the answer.",
+        "question": "Explain bronze, silver and gold.",
+        "answer": "Bronze is raw data, silver is cleaned and consistent, and gold is ready for reports. If a rule is wrong, I can rebuild silver and gold from bronze."
+      }
     },
     {
       "week": 9,
@@ -236,7 +436,42 @@
       "case": "An event occurs at 09:59 and reaches the processor at 10:04.",
       "diagnosis": "A five-minute event window ending at 10:00 differs from the processing window ending at 10:05.",
       "task": "Assign both timestamps to half-open windows and explain a delayed correction.",
-      "solution": "Event time belongs to [09:55,10:00). Processing time belongs to [10:00,10:05). Update the earlier aggregate if late-data rules allow or route it to reconciliation."
+      "solution": "Event time belongs to [09:55,10:00). Processing time belongs to [10:00,10:05). Update the earlier aggregate if late-data rules allow or route it to reconciliation.",
+      "guide": {
+        "explanation": "Event time is when something happened. Processing time is when you received it. Group by event time, and decide how long to wait for late events before closing a window.",
+        "table": {
+          "headings": [
+            "Fact",
+            "Value"
+          ],
+          "rows": [
+            [
+              "Happened",
+              "09:59"
+            ],
+            [
+              "Arrived",
+              "10:04, 5 minutes late"
+            ],
+            [
+              "Correct window",
+              "09:00 to 10:00"
+            ],
+            [
+              "With 10 minutes allowed",
+              "Counted"
+            ],
+            [
+              "With 2 minutes allowed",
+              "May be too late"
+            ]
+          ]
+        },
+        "example": "",
+        "mistake": "Grouping by arrival time because it is easier. A slow phone connection then moves sales into the wrong hour.",
+        "question": "How do you handle late events?",
+        "answer": "I use event time with a watermark, which sets how long to wait. Later events go to a separate place, or trigger a correction, depending on how exact the result must be."
+      }
     },
     {
       "week": 10,
@@ -262,7 +497,43 @@
       "case": "A load has 1,000 rows, 20 blank IDs and 970 distinct nonblank IDs.",
       "diagnosis": "There are 980 populated IDs and ten excess occurrences beyond one per distinct value.",
       "task": "Calculate ID completeness and propose a release gate.",
-      "solution": "ID completeness is 98%. Quarantine blank keys and resolve repeated keys by documented version rules. Check source time independently before publication."
+      "solution": "ID completeness is 98%. Quarantine blank keys and resolve repeated keys by documented version rules. Check source time independently before publication.",
+      "guide": {
+        "explanation": "Turn \"good data\" into numbers with limits. Check before publishing, and decide in advance which failure stops the load and which only sends a warning.",
+        "table": {
+          "headings": [
+            "Check",
+            "Sum",
+            "Result"
+          ],
+          "rows": [
+            [
+              "Completeness of ID",
+              "980 ÷ 1,000",
+              "98%"
+            ],
+            [
+              "Repeated IDs",
+              "980 − 970",
+              "10 extra rows"
+            ],
+            [
+              "Unique share of non-blank",
+              "970 ÷ 980",
+              "98.98%"
+            ],
+            [
+              "Freshness",
+              "Now minus latest record",
+              "Compare with the limit"
+            ]
+          ]
+        },
+        "example": "",
+        "mistake": "Checking only the row count. All 1,000 rows arrived, but 30 of them have a problem.",
+        "question": "How do you make sure that data is reliable?",
+        "answer": "I test completeness, uniqueness, valid values and freshness in the pipeline, with agreed limits. Serious failures stop publication, and an owner gets the alert."
+      }
     },
     {
       "week": 11,
@@ -288,7 +559,38 @@
       "case": "A currency conversion error affects a daily table used by three reports.",
       "diagnosis": "Follow downstream dependencies to identify readers and affected dates. Preserve the faulty version for comparison.",
       "task": "Write a correction plan that avoids mixing old and new outputs.",
-      "solution": "Record run IDs and dates, notify owners through the agreed process, rebuild a separate version, reconcile totals and switch consumers together."
+      "solution": "Record run IDs and dates, notify owners through the agreed process, rebuild a separate version, reconcile totals and switch consumers together.",
+      "guide": {
+        "explanation": "Lineage shows where data came from and who uses it. When something is wrong, it tells you which reports are affected. A run ID on each row tells you exactly which load to fix.",
+        "table": {
+          "headings": [
+            "Question",
+            "Answered by"
+          ],
+          "rows": [
+            [
+              "Which reports are affected?",
+              "Lineage: three"
+            ],
+            [
+              "Which rows?",
+              "Run ID and dates"
+            ],
+            [
+              "Who must be told?",
+              "Owner of each report"
+            ],
+            [
+              "Is it fixed?",
+              "Compare corrected totals with the source"
+            ]
+          ]
+        },
+        "example": "",
+        "mistake": "Fixing the table and telling nobody. People may already have made decisions with the wrong figures.",
+        "question": "You find a mistake in published data. What do you do?",
+        "answer": "I'd tell the report owners at once, mark the data as wrong and use lineage to find everything affected. Then I'd fix it, rerun those days, compare the totals and add a test."
+      }
     },
     {
       "week": 12,
@@ -314,7 +616,42 @@
       "case": "A batch contains 500 rows including 5 invalid and 15 repeated extra copies among the valid rows.",
       "diagnosis": "Only 480 distinct valid records should reach the target. A rerun must preserve that count.",
       "task": "Design the daily pipeline and a failure test immediately before publication.",
-      "solution": "Keep raw files, validate and deduplicate to 480, compare amounts, then publish a versioned dataset. Interrupt before the switch and confirm consumers still read the previous good version. Replay and verify 480."
+      "solution": "Keep raw files, validate and deduplicate to 480, compare amounts, then publish a versioned dataset. Interrupt before the switch and confirm consumers still read the previous good version. Replay and verify 480.",
+      "guide": {
+        "explanation": "A reliable load can run twice with the same result, accounts for every row and shows readers either the old version or the new one, never half of each.",
+        "table": {
+          "headings": [
+            "Rows",
+            "Count"
+          ],
+          "rows": [
+            [
+              "Received",
+              "500"
+            ],
+            [
+              "Invalid, to quarantine",
+              "5"
+            ],
+            [
+              "Extra copies removed",
+              "15"
+            ],
+            [
+              "Published",
+              "480"
+            ],
+            [
+              "Check",
+              "480 + 15 + 5 = 500"
+            ]
+          ]
+        },
+        "example": "",
+        "mistake": "Deleting the old table and then loading the new one. Readers see an empty table if the load fails. Build it beside the old one and swap at the end.",
+        "question": "How do you design a dependable pipeline?",
+        "answer": "Keep raw data, validate early, load with keys so that reruns are safe, compare counts at each step, and publish in one move. Then I'd add monitoring and a named owner."
+      }
     }
   ]
 }
